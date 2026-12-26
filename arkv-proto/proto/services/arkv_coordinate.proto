@@ -1,0 +1,62 @@
+// Coordination messages.
+
+syntax = "proto3";
+
+package arkv.coordinate;
+
+import public "types.proto";
+
+service Coordinator {
+  // A worker registers itself to handle future partitions.
+  rpc RegisterWorker(stream WorkerDeclaration) returns (stream WorkerTask);
+
+  rpc ListPartitions(PartitionStatusQuery) returns (stream PartitionStatus);
+}
+
+message WorkerDeclaration {
+  // How other services can connect to this worker.
+  // Must be set in the first message, but may be omitted in incremental updates.
+  arkv.types.SocketAddr addr = 1;
+  // List of volumes currently bound to this worker,
+  // sorted by preference of use.
+  //
+  // The first createable volume is always selected for creating new replicas.
+  // The rest only provide cold storage advice.
+  repeated Volume volumes = 3;
+}
+
+message Volume {
+  // Unique identifier for the volume.
+  string id = 1;
+  // Whether new replicas can be opened in this volume.
+  bool createable = 2;
+}
+
+// Assigns the worker with a task.
+message WorkerTask {
+  ManageReplica create_replica = 1;
+}
+
+// The worker should initialize a replica entry in the volume.
+message ManageReplica {
+  // Partition + shard_id uniquely identifies a shard.
+  arkv.types.Partition partition = 1;
+  uint32 shard_id = 2;
+  string volume_id = 3;
+  bool is_primary_replica = 4;
+}
+
+message PartitionStatusQuery {
+}
+
+message PartitionStatus {
+  arkv.types.Partition partition = 1;
+  PartitionStatusType status_type = 2;
+}
+
+enum PartitionStatusType {
+  PARTITION_STATUS_TYPE_NOMINATING = 0;
+  PARTITION_STATUS_TYPE_ACTIVE = 1;
+  PARTITION_STATUS_TYPE_COMPACTING = 2;
+  PARTITION_STATUS_TYPE_FINALIZING = 3;
+}

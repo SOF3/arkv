@@ -1,0 +1,15 @@
+// Types for common cluster management concepts.
+
+syntax = "proto3";
+
+package arkv.types;
+
+message Partition {
+  int64 start_unix_millis = 1;
+  int64 end_unix_millis = 2;
+}
+
+message SocketAddr {
+  string host = 1;
+  uint32 port = 2;
+}

@@ -1,0 +1,22 @@
+[package]
+name = "arkv-proto"
+description = "Proto files and clients"
+version.workspace = true
+authors.workspace = true
+repository.workspace = true
+license.workspace = true
+rust-version.workspace = true
+edition.workspace = true
+build = "build.rs"
+
+[lints]
+# workspace = false # generated code does not comply to our standards
+
+[dependencies]
+prost = "0.14.6"
+tonic = { version = "0.14.11", default-features = false, features = ["codegen", "transport"] }
+tonic-prost = "0.14.11"
+
+[build-dependencies]
+rootcause = "0.13.0"
+tonic-prost-build = "0.14.11"
