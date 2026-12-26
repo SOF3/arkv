@@ -166,12 +166,15 @@ secondary (hot&cold) ->> primary: mark end of flush
 par
 primary ->> primary: compute compaction
 primary ->> secondary (cold-only): replicate compacted data
-primary ->> coordinator: mark cold storage usable
 and
 primary ->> secondary (hot&cold): flush final keys & mark end of flush
 secondary (hot&cold) ->> secondary (hot&cold): compute compaction
-secondary (hot&cold) ->> secondary (hot&cold): release hot storage
 end
+
+primary ->> coordinator: mark cold storage replicas as ready
+
+secondary (hot&cold) ->> coordinator: deregister hot storage readiness
+secondary (hot&cold) ->> secondary (hot&cold): release hot storage
 
 opt primary cold storage is not required
 primary ->> primary: release hot storage
@@ -186,7 +189,7 @@ when performing single-key searches across all partitions.
 
 ### Scaling
 Scaling is only allowed at partition granularity and takes place automatically.
-The number of shards is exactly the number of nominated workers with a createable volume
+The number of shards is exactly the number of nominated workers with a creatable volume
 during the nomination phase of the partition,
 unless otherwise restricted by coordinator configuration to use a smaller value.
 
@@ -194,9 +197,10 @@ Each volume is only assigned with one shard as the primary replica.
 Secondary replicas are sequentially assigned to volumes with the fewest number of replicas assigned.
 
 ### Fault tolerance
-
-When a primary replica fails, data is temporarily written to any secondary replica without further replication.
+When a primary replica fails, data is temporarily written to any secondary replica
+without further replication.
 The default scenario assumes that the primary replica will eventually be brought back.
 
 In the case of primary replica being unrevivable, a secondary replica may be promoted to primary,
-in which other secondary replicas will flush their backup data to it and it will sync back to the secondary replicas.
+in which other secondary replicas will flush their backup data to it
+and it will sync back to the secondary replicas.

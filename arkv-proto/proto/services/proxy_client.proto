@@ -1,0 +1,126 @@
+// Write API served by proxy.
+
+syntax = "proto3";
+
+package arkv.proxy_write;
+
+import public "types.proto";
+
+service Write {
+  // Upsert one key-value pair.
+  rpc PutOne(WriteRequest) returns (WriteResponse);
+}
+
+message WriteRequest {
+  // Key of the entry. Must be exactly equal when used in `Read.GetOne`.
+  // Required.
+  bytes key = 1;
+  // Value of the entry.
+  // Required.
+  bytes value = 2;
+}
+
+message WriteResponse {
+  // Whether the value is successfully written into the primary replica.
+  bool primary_success = 1;
+  // How many secondary replicas this value is written into.
+  // If primary_success is false, this is either 0 or 1,
+  // the latter implying the secondary replica will try to asynchronously sync the value
+  // back to the primary replica in the future to achieve eventual consistency.
+  uint32 secondary_success_count = 2;
+
+  // The Unix timestamp of the proxy when the value gets written into.
+  // This timestamp is used to resolve the partition of the entry,
+  // which may be used to accelerate lookup in the future.
+  int64 time_unix_millis = 3;
+}
+
+service Read {
+  // Read the value of an exact key.
+  rpc GetOne(GetRequest) returns (GetResponse);
+
+  // Scan values within a key range.
+  //
+  // Responses are streamed in (partition DESC, key ASC) order.
+  // If a key recurs in multiple partitions,
+  // it may or may not be streamed multiple times.
+  rpc ScanRange(ScanRequest) returns (stream ScanResponse);
+}
+
+message GetRequest {
+  // Key of the entry. Must be exactly equal to the key in `Write.PutOne`.
+  bytes key = 1;
+
+  // Optional Unix timestamp in the same partition as `WriteResponse`.
+  // Providing this field improves query speed.
+  //
+  // In general, it is possible to use other more coarse timestamps that the user has access to
+  // for estimating this timestamp.
+  int64 exact_unix_millis = 2;
+
+  // Alternative to `exact_unix_millis` when only a possible range is known.
+  // All overlapping partitions are searched, even if the key was actually written beyond the range.
+  arkv.types.TimeRange range_unix_millis = 3;
+}
+
+message GetResponse {
+  // Whether the key is found.
+  GetResponseCode code = 1;
+  // Where the key is found in.
+  ReadProvenance provenance = 2;
+  // Last value found, if code is success.
+  bytes value = 3;
+  // Partition that `value` is found in, if code is success.
+  arkv.types.Partition partition = 4;
+}
+
+enum GetResponseCode {
+  // The key is found.
+  //
+  // This does not imply the key is up-to-date,
+  // since arkv only provides eventual consistency.
+  GET_RESPONSE_CODE_SUCCESS = 0;
+  // The key is not found.
+  GET_RESPONSE_CODE_NOT_FOUND = 1;
+  // An internal error occurred during query.
+  GET_RESPONSE_CODE_ERROR = 2;
+}
+
+message ScanRequest {
+  // **Inclusive** start of the key range.
+  // Required.
+  bytes start_key = 1;
+  // **Inclusive** end of the key range.
+  // Required.
+  bytes end_key = 2;
+
+  // Optional field to limit the search to partitions overlapping with this time range.
+  // All overlapping partitions are searched, even if the key was actually written beyond the range.
+  arkv.types.TimeRange partition_range = 3;
+
+  // Limit the number of responses.
+  uint32 limit = 4;
+}
+
+message ScanResponse {
+  // Key of a found entry.
+  bytes key = 1;
+  // Value of a found entry.
+  bytes value = 2;
+
+  // The partition that the entry is found in.
+  // This field is omitted if equal to the previous value.
+  arkv.types.Partition partition = 3;
+
+  // Where the entry was found in.
+  ReadProvenance provenance = 4;
+}
+
+enum ReadProvenance {
+  // The response comes from the primary replica of a hot partition.
+  READ_PROVENANCE_HOT_PRIMARY = 0;
+  // The response comes from a secondary replica of a hot partition.
+  READ_PROVENANCE_HOT_SECONDARY = 1;
+  // The response comes from the cold storage.
+  READ_PROVENANCE_COLD = 2;
+}

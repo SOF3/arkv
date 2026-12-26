@@ -1,7 +1,7 @@
 [workspace]
 members = [
-	"arkv-coordinator",
 	"arkv-proto",
+	"arkv-coordinator",
 ]
 resolver = "3"
 
@@ -14,6 +14,11 @@ rust-version = "1.99"
 edition = "2024"
 
 [workspace.dependencies]
+arkv-proto = { path = "./arkv-proto" }
+
+prost = "0.14.6"
+tonic = { version = "0.14.11", default-features = false}
+tonic-prost = "0.14.11"
 
 [workspace.lints.clippy]
 pedantic = { level = "warn", priority = -1 }

@@ -61,7 +61,7 @@ fn format_index_modules(index: &mut impl io::Write, modules: &[String]) -> rootc
     #[derive(Default)]
     struct Node<'a> {
         children: HashMap<&'a str, Node<'a>>,
-        module: Option<&'a str>,
+        module:   Option<&'a str>,
     }
 
     impl Node<'_> {

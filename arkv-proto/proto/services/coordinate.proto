@@ -1,0 +1,93 @@
+// Coordination messages.
+
+syntax = "proto3";
+
+package arkv.coordinate;
+
+import public "types.proto";
+
+service Coordinator {
+  // A worker registers itself to handle future partitions.
+  rpc NominateWorker(stream WorkerNomination) returns (stream WorkerTask);
+
+  // Used by proxy to discover workers.
+  // Incrementally delivers partition status changes as a whole.
+  // Responses override previous messages with the same `partition`.
+  rpc ListPartitions(PartitionStatusQuery) returns (stream PartitionStatus);
+}
+
+message WorkerNomination {
+  // How other services can connect to this worker.
+  // Must be set in the first message, but may be omitted in incremental updates.
+  arkv.types.SocketAddr addr = 1;
+  // List of volumes currently bound to this worker,
+  // sorted by preference of use.
+  //
+  // The first creatable volume is always selected for creating new replicas.
+  // The rest only provide cold storage advice.
+  repeated Volume volumes = 3;
+}
+
+message Volume {
+  // Unique identifier for the volume.
+  string id = 1;
+  // Whether new hot replicas can be created in this volume.
+  bool hot_creatable = 2;
+  // Whether new cold storages can be created in this volume.
+  bool cold_creatable = 3;
+}
+
+// Assigns the worker with a task.
+message WorkerTask {
+  // The worker should initialize a replica entry in the volume.
+  ManageReplica create_replica = 1;
+}
+
+message ManageReplica {
+  // Partition + shard_id uniquely identifies a shard.
+  arkv.types.Partition partition = 1;
+  uint32 shard_id = 2;
+
+  // The volume to use for this replica.
+  string volume_id = 3;
+
+  // Whether this is the primary replica.
+  bool is_primary_replica = 4;
+  // If is_primary_replica is false, this contains the connection info to the primary replica.
+  // This is used for syncing data back to primary asynchronously
+  // when proxy failed to write to primary and fellthrough to secondary directly.
+  arkv.types.SocketAddr primary_addr = 5;
+}
+
+message PartitionStatusQuery {}
+
+message PartitionStatus {
+  arkv.types.Partition partition = 1;
+  PartitionStatusType status_type = 2;
+  // not set when nominating
+  repeated ShardStatus shards = 3;
+}
+
+message ShardStatus {
+  uint32 shard_id = 1;
+  // may be empty after compaction completes
+  HotReplica primary_hot = 2;
+  repeated HotReplica secondary_hot = 3;
+  // only set when finalized
+  repeated ColdReplica cold = 4;
+}
+
+message HotReplica {
+  arkv.types.SocketAddr addr = 1;
+}
+
+message ColdReplica {
+  arkv.types.SocketAddr addr = 1;
+}
+
+enum PartitionStatusType {
+  PARTITION_STATUS_TYPE_NOMINATING = 0;
+  PARTITION_STATUS_TYPE_ACTIVE = 1;
+  PARTITION_STATUS_TYPE_COMPACTING = 2;
+  PARTITION_STATUS_TYPE_FINALIZING = 3;
+}
