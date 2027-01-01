@@ -2,7 +2,7 @@
 
 syntax = "proto3";
 
-package arkv.proxy_write;
+package arkv.proxy.write;
 
 import public "types.proto";
 
@@ -18,6 +18,13 @@ message WriteRequest {
   // Value of the entry.
   // Required.
   bytes value = 2;
+
+  // Whether to fall back to secondary replicas when the primary replica is unwritable.
+  //
+  // If a secondary fallback is used, the response would have
+  // `primary_success = false` and `secondary_success_count = 1`.
+  // Eventual consistency for secondary writes is not guraanteed.
+  bool secondary_write = 3;
 }
 
 message WriteResponse {

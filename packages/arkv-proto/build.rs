@@ -21,7 +21,7 @@ fn main() -> rootcause::Result<()> {
     let proto_dir = PathBuf::from(
         env::var_os("CARGO_MANIFEST_DIR").context("build script must have OUT_DIR set")?,
     )
-    .join("proto");
+    .join("../../proto");
     let services_dir = proto_dir.join("services");
     let includes_dir = proto_dir.join("includes");
 
@@ -30,6 +30,7 @@ fn main() -> rootcause::Result<()> {
         let entry = entry.context("list proto dir")?;
         let path = entry.path();
         if path.extension().is_some_and(|ext| ext == "proto") {
+            println!("cargo::rerun-if-changed={}", path.display());
             services.push(path);
         }
     }

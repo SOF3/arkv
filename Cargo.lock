@@ -127,6 +127,22 @@ dependencies = [
 ]
 
 [[package]]
+name = "arkv-worker"
+version = "0.0.1"
+dependencies = [
+ "arkv-proto",
+ "arkv-util",
+ "clap",
+ "rand",
+ "rootcause",
+ "tokio",
+ "tokio-util",
+ "tonic",
+ "tracing",
+ "tracing-subscriber",
+]
+
+[[package]]
 name = "async-trait"
 version = "0.1.92"
 source = "registry+https://github.com/rust-lang/crates.io-index"

@@ -4,6 +4,7 @@ members = [
 	"packages/arkv-util",
 	"packages/arkv-coordinator",
 	"packages/arkv-proxy",
+	"packages/arkv-worker",
 ]
 resolver = "3"
 

@@ -20,3 +20,24 @@ services:
       COORDINATOR_TLS_SERVER_CA: /etc/certs/coordinator/server/ca.pem
       COORDINATOR_TLS_CLIENT_CERT: /etc/certs/coordinator/client/client.pem
       COORDINATOR_TLS_CLIENT_KEY: /etc/certs/coordinator/client/client-key.pem
+      WORKER_TLS_ENABLE: "true"
+      WORKER_TLS_SERVER_CA: /etc/certs/worker/server/ca.pem
+      WORKER_TLS_CLIENT_CERT: /etc/certs/worker/client/client.pem
+      WORKER_TLS_CLIENT_KEY: /etc/certs/worker/client/client-key.pem
+  worker:
+    build:
+      target: worker
+    environment:
+      RUST_LOG: debug
+      GRPC_TLS_SERVER_CERT: /etc/certs/worker/server/server.pem
+      GRPC_TLS_SERVER_KEY: /etc/certs/worker/server/server-key.pem
+      GRPC_TLS_CLIENT_CA: /etc/certs/worker/client/ca.pem
+      COORDINATOR_ADDRESSES: https://coordinator:8080
+      COORDINATOR_TLS_ENABLE: "true"
+      COORDINATOR_TLS_SERVER_CA: /etc/certs/coordinator/server/ca.pem
+      COORDINATOR_TLS_CLIENT_CERT: /etc/certs/coordinator/client/client.pem
+      COORDINATOR_TLS_CLIENT_KEY: /etc/certs/coordinator/client/client-key.pem
+      WORKER_TLS_ENABLE: "true"
+      WORKER_TLS_SERVER_CA: /etc/certs/worker/server/ca.pem
+      WORKER_TLS_CLIENT_CERT: /etc/certs/worker/client/client.pem
+      WORKER_TLS_CLIENT_KEY: /etc/certs/worker/client/client-key.pem

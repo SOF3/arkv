@@ -6,6 +6,7 @@ use arkv_util::client_options::WorkerClientTls;
 pub use arkv_util::server_options::GrpcServer;
 
 #[derive(clap::Parser, Debug)]
+#[command(version, about)]
 pub struct Options {
     #[command(flatten)]
     pub grpc_server: GrpcServer,

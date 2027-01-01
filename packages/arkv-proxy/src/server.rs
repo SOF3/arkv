@@ -1,11 +1,12 @@
-use arkv_proto::proxy_write::read_service_server::ReadService;
-use arkv_proto::proxy_write::write_service_server::WriteService;
-use arkv_proto::proxy_write::{
+use arkv_proto::proxy::write::read_service_server::ReadService;
+use arkv_proto::proxy::write::write_service_server::WriteService;
+use arkv_proto::proxy::write::{
     self, GetRequest, GetResponse, ScanRequest, ScanResponse, WriteRequest, WriteResponse,
 };
 use rootcause::prelude::ResultExt;
 use tonic::metadata::AsciiMetadataValue;
 
+#[derive(Clone)]
 pub struct Service {}
 
 #[tonic::async_trait]

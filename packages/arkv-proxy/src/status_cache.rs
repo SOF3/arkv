@@ -95,7 +95,7 @@ async fn maintain_with_endpoint(
                 .expect("--coordinator-addresses is validated by clap")
                 .clone()
         });
-        tracing::debug!(?endpoint, ?client_options.tls, "selected endpoint");
+        tracing::debug!(?endpoint, "selected endpoint");
         #[cfg_attr(not(feature = "_tls-any"), expect(unused_mut, reason = "cfg"))]
         let mut endpoint =
             transport::Endpoint::from_shared(endpoint).context("invalid endpoint")?;

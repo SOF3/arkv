@@ -11,9 +11,10 @@ RUN arch=$(uname -m) && \
 
 ENV CARGO_HOME=/var/cache/cargo
 WORKDIR /app
-ADD Cargo.toml /app/Cargo.toml
-ADD Cargo.lock /app/Cargo.lock
-ADD packages /app/packages
+ADD Cargo.toml Cargo.toml
+ADD Cargo.lock Cargo.lock
+ADD packages packages
+ADD proto proto
 
 ARG RELEASE_FLAG=''
 
@@ -79,3 +80,18 @@ COPY --from=certs --parents \
 	/etc/certs/worker/client/client-key.pem \
 	/
 ENTRYPOINT ["/usr/local/bin/arkv-proxy"]
+
+FROM alpine:3.25 AS worker
+COPY --from=build /usr/local/bin/arkv-worker /usr/local/bin/arkv-worker
+COPY --from=certs --parents \
+	/etc/certs/worker/server/server.pem \
+	/etc/certs/worker/server/server-key.pem \
+	/etc/certs/worker/client/ca.pem \
+	/etc/certs/coordinator/server/ca.pem \
+	/etc/certs/coordinator/client/client.pem \
+	/etc/certs/coordinator/client/client-key.pem \
+	/etc/certs/worker/server/ca.pem \
+	/etc/certs/worker/client/client.pem \
+	/etc/certs/worker/client/client-key.pem \
+	/
+ENTRYPOINT ["/usr/local/bin/arkv-worker"]

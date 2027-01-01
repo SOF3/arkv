@@ -1,0 +1,47 @@
+// Coordination messages.
+
+syntax = "proto3";
+
+package arkv.worker.hot;
+
+import public "types.proto";
+
+service HotWorker {
+  rpc Put(PutRequest) returns (PutResponse);
+}
+
+message PutRequest {
+  arkv.types.Partition partition = 1;
+  uint32 shard = 2;
+  ReplicaType replica_type = 3;
+
+  bytes key = 11;
+  bytes value = 12;
+}
+
+enum ReplicaType {
+  // The client is proxy, expecting us to be primary.
+  REPLICA_TYPE_PRIMARY = 0;
+  // The client is primary, expecting us to be secondary.
+  REPLICA_TYPE_SECONDARY_REPLICATION = 1;
+  // The client is proxy, expecting us to be secondary but failed to write to primary.
+  REPLICA_TYPE_SECONDARY_FALLBACK = 2;
+}
+
+message PutResponse {
+  bool primary_ok = 1;
+  uint32 secondary_ok = 2;
+  PutError error = 3;
+}
+
+enum PutError {
+  PUT_ERROR_NIL = 0;
+  // Key length exceeds configured limit.
+  PUT_ERROR_KEY_TOO_LARGE = 1;
+  // Value length exceeds configured limit.
+  PUT_ERROR_VALUE_TOO_LARGE = 2;
+  // An internal IO error occurred, preventing this request from executing.
+  PUT_ERROR_INTERNAL_IO_ERROR = 3;
+  // The partition is in Finalized state and cannot be further written into.
+  PUT_ERROR_PARTITION_FINALIZED = 4;
+}

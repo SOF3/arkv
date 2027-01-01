@@ -6,9 +6,14 @@ use arkv_util::server_options::GrpcServer;
 use crate::consensus;
 
 #[derive(clap::Parser, Debug)]
+#[command(version, about)]
 pub struct Options {
     #[command(flatten)]
     pub grpc_server: GrpcServer,
+
+    /// The address that other components should use to connect to this server.
+    #[arg(long, env)]
+    pub advertise_address: String,
 
     #[command(flatten)]
     pub consensus: consensus::ConsensusOptions,
@@ -24,6 +29,9 @@ pub struct Options {
 
     #[command(flatten)]
     pub compaction: Compaction,
+
+    #[command(flatten)]
+    pub storage: Storage,
 }
 
 #[derive(clap::Args, Debug)]
@@ -152,4 +160,19 @@ pub struct Compaction {
     /// workers that provide a `cold_creatable` volume.
     #[arg(long, env, default_value_t = 0)]
     pub num_cold_storage: u32,
+}
+
+#[derive(clap::Args, Debug)]
+#[command(next_help_heading = "Storage settings to be applied to future partitions")]
+pub struct Storage {
+    /// Maximum length of a key.
+    ///
+    /// Attempts to read/write keys exceeding this length would be rejected.
+    #[arg(long, env, default_value_t = 1024)]
+    pub max_key_length:   usize,
+    /// Maximum length of a value.
+    ///
+    /// Attempts to write values exceeding this length would be rejected.
+    #[arg(long, env, default_value_t = 16 << 20)]
+    pub max_value_length: usize,
 }

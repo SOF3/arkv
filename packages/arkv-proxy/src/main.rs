@@ -1,8 +1,9 @@
 use std::sync::Arc;
 
+use arkv_proto::coordinate;
 use arkv_proto::coordinate::coordinator_server::{Coordinator, CoordinatorServer};
-use arkv_proto::coordinate::{self};
-use arkv_proto::proxy_write::write_service_server::WriteServiceServer;
+use arkv_proto::proxy::write::read_service_server::ReadServiceServer;
+use arkv_proto::proxy::write::write_service_server::WriteServiceServer;
 use rootcause::prelude::ResultExt;
 use tokio_util::sync::CancellationToken;
 
@@ -16,6 +17,8 @@ async fn main() -> rootcause::Result<()> {
     tracing_subscriber::fmt::init();
     tracing::info!(?options);
 
+    let prepared_grpc_server = options.grpc_server.prepare().context("load grpc server options")?;
+
     let cancel = CancellationToken::new();
 
     let status_cache = Arc::new(status_cache::Cache::default());
@@ -28,11 +31,13 @@ async fn main() -> rootcause::Result<()> {
 
     let service = server::Service {};
 
-    tonic::transport::Server::builder()
-        .add_service(WriteServiceServer::new(service))
+    prepared_grpc_server
+        .create_server()?
+        .add_service(WriteServiceServer::new(service.clone()))
+        .add_service(ReadServiceServer::new(service))
         .serve((options.grpc_server.grpc_bind_addr, options.grpc_server.grpc_port).into())
         .await
-        .context("run coordinator server")?;
+        .context("run proxy server")?;
 
     Ok(())
 }
