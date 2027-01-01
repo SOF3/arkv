@@ -18,5 +18,5 @@ tonic = { workspace = true, features = ["codegen", "transport"] }
 tonic-prost = { workspace = true }
 
 [build-dependencies]
-rootcause = "0.13.0"
+rootcause = "1.0.0"
 tonic-prost-build = "0.14.11"

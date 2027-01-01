@@ -1,56 +1,33 @@
-use std::net::{IpAddr, Ipv6Addr, SocketAddr};
+use std::net::{IpAddr, Ipv6Addr};
+use std::path::PathBuf;
 
-#[derive(clap::Parser)]
+use arkv_util::server_options::GrpcServer;
+
+use crate::consensus;
+
+#[derive(clap::Parser, Debug)]
 pub struct Options {
     #[command(flatten)]
     pub grpc_server: GrpcServer,
 
-    /// How multiple coordinator instances reach consensus.
-    #[arg(long, env, default_value = "single-instance")]
-    pub consensus_mode: ConsensusMode,
+    #[command(flatten)]
+    pub consensus: consensus::ConsensusOptions,
 
     #[command(flatten)]
     pub partitioning: Partitioning,
 
-    /// How workers are nominated for shard replica assignment.
-    #[arg(long, env, default_value = "self-nomination")]
-    pub nomination_mode:       NominationMode,
     #[command(flatten)]
-    pub self_nomination:       SelfNomination,
-    #[command(flatten)]
-    pub fixed_list_nomination: FixedListNomination,
+    pub nomination: Nomination,
 
     #[command(flatten)]
     pub replication: Replication,
+
+    #[command(flatten)]
+    pub compaction: Compaction,
 }
 
-#[derive(clap::Args)]
-pub struct GrpcServer {
-    /// The address that the Grpc/H2c server binds to.
-    #[arg(long, env, default_value_t = IpAddr::V6(Ipv6Addr::UNSPECIFIED))]
-    pub grpc_bind_addr: IpAddr,
-    /// The port that the Grpc/H2c server listens on.
-    #[arg(long, env, default_value_t = 8080)]
-    pub grpc_port:      u16,
-}
-
-#[derive(Clone, clap::ValueEnum)]
-pub enum ConsensusMode {
-    /// There is only one coordinator instance.
-    ///
-    /// The instance will always be the leader.
-    /// All decisions are persisted in a local file.
-    SingleInstance,
-
-    /// Use an etcd cluster.
-    ///
-    /// Leader is elected by atomically updating an etcd key.
-    /// Decisions are persisted in etcd.
-    #[cfg(feature = "consensus-etcd")]
-    Etcd,
-}
-
-#[derive(clap::Args)]
+#[derive(clap::Args, Debug)]
+#[command(next_help_heading = "Partitioning")]
 pub struct Partitioning {
     /// Duration in seconds of each partition.
     ///
@@ -64,7 +41,7 @@ pub struct Partitioning {
     ///
     /// Partitions may be retroactively created for the current timestamp,
     /// as well as the next one if the creation deadline has elapsed.
-    #[arg(long, env)]
+    #[arg(long, env, default_value_t = 3600)]
     pub partition_period_seconds: u32,
 
     /// Time of the first partition to create.
@@ -75,28 +52,39 @@ pub struct Partitioning {
     ///
     /// Upon reaching this deadline,
     /// the coordinator assigns shard replicas to actively self-nominating assignable workers.
-    #[arg(long, env)]
+    #[arg(long, env, default_value_t = 300)]
     pub partition_creation_deadline_seconds: u32,
 }
 
-#[derive(Clone, clap::ValueEnum)]
+#[derive(clap::Args, Debug)]
+#[command(next_help_heading = "Nomination")]
+pub struct Nomination {
+    /// How workers are nominated for shard replica assignment.
+    #[arg(long, env, default_value = "self-nomination")]
+    pub nomination_mode:       NominationMode,
+    #[command(flatten)]
+    pub self_nomination:       SelfNomination,
+    #[command(flatten)]
+    pub fixed_list_nomination: FixedListNomination,
+}
+
+#[derive(Debug, Clone, clap::ValueEnum)]
 pub enum NominationMode {
     /// Only workers active during shard assignment are assigned.
     SelfNomination,
     /// A static list of workers is provided through `--fixed-nominated-volumes`.
-    ///
     /// When shards are assigned, each volume in this list is treated as a possible candidate,
     /// regardless of whether there is a known worker managing that volume.
     /// When a worker later connects to the coordinator with this volume ID,
     /// the replica is effectively "migrated" to this worker.
-    ///
     /// If there is a volume without any worker ever declaring to manage it,
     /// user requests hitting shards assigned to such volume (without secondary replicas)
     /// will always receive a bad gateway error.
     FixedList,
 }
 
-#[derive(clap::Args)]
+#[derive(clap::Args, Debug)]
+#[command(next_help_heading = "Nomination (self-nomination mode)")]
 pub struct SelfNomination {
     /// Number of seconds after coordinator startup before deciding on any shard assignment.
     ///
@@ -107,7 +95,8 @@ pub struct SelfNomination {
     pub startup_assignment_wait_seconds: u32,
 }
 
-#[derive(clap::Args)]
+#[derive(clap::Args, Debug)]
+#[command(next_help_heading = "Nomination (fixed-list mode)")]
 pub struct FixedListNomination {
     /// List of volume IDs to consider for shard assignment.
     ///
@@ -117,7 +106,8 @@ pub struct FixedListNomination {
     pub fixed_nominated_volumes: Vec<String>,
 }
 
-#[derive(clap::Args)]
+#[derive(clap::Args, Debug)]
+#[command(next_help_heading = "Replication")]
 pub struct Replication {
     /// Limit the number of shards in each partition.
     ///
@@ -139,7 +129,8 @@ pub struct Replication {
     pub num_secondary_replicas: u32,
 }
 
-#[derive(clap::Args)]
+#[derive(clap::Args, Debug)]
+#[command(next_help_heading = "Compaction")]
 pub struct Compaction {
     /// Number of replica workers acting as the hot storage
     /// to retain compacted data as cold storage.

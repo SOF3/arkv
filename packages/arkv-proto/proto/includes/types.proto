@@ -10,9 +10,18 @@ message Partition {
   TimeRange temporal = 1;
 }
 
-message SocketAddr {
+// A TCP host + port that can be used to open a connection.
+message PeerAddr {
+  // May be an IP address or a domain.
+  // Do not add brackets around IPv6 addresses.
   string host = 1;
   uint32 port = 2;
+  Protocol protocol = 3;
+}
+
+enum Protocol {
+  PROTOCOL_GRPCS = 0;
+  PROTOCOL_GRPC = 1;
 }
 
 message TimeRange {

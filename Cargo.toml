@@ -1,7 +1,9 @@
 [workspace]
 members = [
-	"arkv-proto",
-	"arkv-coordinator",
+	"packages/arkv-proto",
+	"packages/arkv-util",
+	"packages/arkv-coordinator",
+	"packages/arkv-proxy",
 ]
 resolver = "3"
 
@@ -14,7 +16,8 @@ rust-version = "1.99"
 edition = "2024"
 
 [workspace.dependencies]
-arkv-proto = { path = "./arkv-proto" }
+arkv-proto = { path = "packages/arkv-proto" }
+arkv-util = { path = "packages/arkv-util" }
 
 prost = "0.14.6"
 tonic = { version = "0.14.11", default-features = false}

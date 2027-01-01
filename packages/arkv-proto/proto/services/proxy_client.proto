@@ -6,7 +6,7 @@ package arkv.proxy_write;
 
 import public "types.proto";
 
-service Write {
+service WriteService {
   // Upsert one key-value pair.
   rpc PutOne(WriteRequest) returns (WriteResponse);
 }
@@ -35,7 +35,7 @@ message WriteResponse {
   int64 time_unix_millis = 3;
 }
 
-service Read {
+service ReadService {
   // Read the value of an exact key.
   rpc GetOne(GetRequest) returns (GetResponse);
 

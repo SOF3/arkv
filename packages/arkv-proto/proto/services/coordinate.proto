@@ -8,18 +8,18 @@ import public "types.proto";
 
 service Coordinator {
   // A worker registers itself to handle future partitions.
-  rpc NominateWorker(stream WorkerNomination) returns (stream WorkerTask);
+  rpc NominateWorker(stream WorkerHeartbeat) returns (stream WorkerTask);
 
   // Used by proxy to discover workers.
   // Incrementally delivers partition status changes as a whole.
   // Responses override previous messages with the same `partition`.
-  rpc ListPartitions(PartitionStatusQuery) returns (stream PartitionStatus);
+  rpc ListPartitions(PartitionStatusQuery) returns (stream ListPartitionsItem);
 }
 
-message WorkerNomination {
+message WorkerHeartbeat {
   // How other services can connect to this worker.
   // Must be set in the first message, but may be omitted in incremental updates.
-  arkv.types.SocketAddr addr = 1;
+  arkv.types.PeerAddr addr = 1;
   // List of volumes currently bound to this worker,
   // sorted by preference of use.
   //
@@ -56,15 +56,28 @@ message ManageReplica {
   // If is_primary_replica is false, this contains the connection info to the primary replica.
   // This is used for syncing data back to primary asynchronously
   // when proxy failed to write to primary and fellthrough to secondary directly.
-  arkv.types.SocketAddr primary_addr = 5;
+  arkv.types.PeerAddr primary_addr = 5;
 }
 
 message PartitionStatusQuery {}
 
+message ListPartitionsItem {
+  ListPartitionsItemType item_type = 1;
+  PartitionStatus partition_status = 2;
+}
+
+enum ListPartitionsItemType {
+  // The `partition_status` field is set.
+  LIST_PARTITIONS_ITEM_TYPE_PARTITION = 0;
+  // Marks the completion of the initial stream.
+  LIST_PARTITIONS_ITEM_TYPE_BOOKMARK = 1;
+}
+
 message PartitionStatus {
   arkv.types.Partition partition = 1;
   PartitionStatusType status_type = 2;
-  // not set when nominating
+  // not set when nominating.
+  // not resent if unchanged; merge with previous shards.
   repeated ShardStatus shards = 3;
 }
 
@@ -78,11 +91,11 @@ message ShardStatus {
 }
 
 message HotReplica {
-  arkv.types.SocketAddr addr = 1;
+  arkv.types.PeerAddr addr = 1;
 }
 
 message ColdReplica {
-  arkv.types.SocketAddr addr = 1;
+  arkv.types.PeerAddr addr = 1;
 }
 
 enum PartitionStatusType {

@@ -1,0 +1,23 @@
+[package]
+name = "arkv-util"
+description = "Common utilities used across components"
+version.workspace = true
+authors.workspace = true
+repository.workspace = true
+license.workspace = true
+rust-version.workspace = true
+edition.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+clap = { version = "4.6.10", features = ["derive", "env"] }
+paste = { version = "1.0.15", optional = true }
+rand = "0.10.5"
+rootcause = "1.0.0"
+tokio = { version = "1.55.1", features = ["time"] }
+tonic.workspace = true
+
+[features]
+_tls-any = ["dep:paste"]

@@ -1,0 +1,22 @@
+services:
+  coordinator:
+    build:
+      target: coordinator
+    environment:
+      RUST_LOG: debug
+      GRPC_TLS_SERVER_CERT: /etc/certs/coordinator/server/server.pem
+      GRPC_TLS_SERVER_KEY: /etc/certs/coordinator/server/server-key.pem
+      GRPC_TLS_CLIENT_CA: /etc/certs/coordinator/client/ca.pem
+  proxy:
+    build:
+      target: proxy
+    environment:
+      RUST_LOG: debug
+      GRPC_TLS_SERVER_CERT: /etc/certs/proxy/server/server.pem
+      GRPC_TLS_SERVER_KEY: /etc/certs/proxy/server/server-key.pem
+      GRPC_TLS_CLIENT_CA: /etc/certs/proxy/client/ca.pem
+      COORDINATOR_ADDRESSES: https://coordinator:8080
+      COORDINATOR_TLS_ENABLE: "true"
+      COORDINATOR_TLS_SERVER_CA: /etc/certs/coordinator/server/ca.pem
+      COORDINATOR_TLS_CLIENT_CERT: /etc/certs/coordinator/client/client.pem
+      COORDINATOR_TLS_CLIENT_KEY: /etc/certs/coordinator/client/client-key.pem
